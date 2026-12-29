@@ -36,6 +36,7 @@
   const WALL_THICKNESS = 18;
 
   // Active level data (populated by loadLevel)
+  let currentLevel = 1;
   let pathways = [];
   let safeZones = [];
   let obstacles = [];
@@ -221,7 +222,6 @@
   loadLevel(1);
 
   let gameState = "menu"; // "menu" | "levelSelect" | "playing" | "paused" | "won" | "lost"
-  let currentLevel = 1;
   let score = 0;
   let elapsedTime = 0;
   let missionProgress = 0;
