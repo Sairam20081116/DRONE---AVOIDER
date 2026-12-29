@@ -112,7 +112,8 @@
       movingBlocks = [
         { x: 340, y: 135, w: 36, h: 36, vx: 0, vy: 80, minX: 340, maxX: 340, minY: 135, maxY: 365 },
         { x: 545, y: 365, w: 36, h: 36, vx: 0, vy: -85, minX: 545, maxX: 545, minY: 135, maxY: 365 },
-        { x: 280, y: 255, w: 40, h: 30, vx: 90, vy: 0, minX: 270, maxX: 415, minY: 255, maxY: 255 }
+        { x: 280, y: 255, w: 40, h: 30, vx: 90, vy: 0, minX: 270, maxX: 415, minY: 255, maxY: 255 },
+        { x: 650, y: 145, w: 36, h: 36, vx: 0, vy: 95, minX: 650, maxX: 650, minY: 135, maxY: 365 }
       ];
 
       aerialCameras = [
@@ -279,6 +280,17 @@
 
   function drawMovingBlocks() {
     for (const mb of movingBlocks) {
+      // Predefined patrol track indicator
+      ctx.save();
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.25)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(mb.minX + mb.w / 2, mb.minY + mb.h / 2);
+      ctx.lineTo(mb.maxX + mb.w / 2, mb.maxY + mb.h / 2);
+      ctx.stroke();
+      ctx.restore();
+
       ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
       ctx.fillRect(mb.x + 4, mb.y + 5, mb.w, mb.h);
 
