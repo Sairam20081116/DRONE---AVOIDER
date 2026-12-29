@@ -12,6 +12,17 @@
   const hudProgressBarEl = document.getElementById("hud-progress-bar");
   const restartBtn = document.getElementById("restartBtn");
 
+  // End-state overlay DOM elements
+  const gameOverlay = document.getElementById("gameOverlay");
+  const overlayCard = gameOverlay.querySelector(".overlay-card");
+  const overlayTitle = document.getElementById("overlayTitle");
+  const overlayMessage = document.getElementById("overlayMessage");
+  const overlayStats = document.getElementById("overlayStats");
+  const finalScoreEl = document.getElementById("finalScore");
+  const finalTimeEl = document.getElementById("finalTime");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
+  const retryBtn = document.getElementById("retryBtn");
+
   // Logical coordinate space (16:9) for consistent layout across screen sizes
   const WORLD_WIDTH = 960;
   const WORLD_HEIGHT = 540;
@@ -128,7 +139,38 @@
     restartBtn.blur();
   });
 
+  nextLevelBtn.addEventListener("click", () => {
+    currentLevel = 2;
+    resetGame();
+    nextLevelBtn.blur();
+  });
+
+  retryBtn.addEventListener("click", () => {
+    resetGame();
+    retryBtn.blur();
+  });
+
+  function showOverlay(isWin) {
+    const mins = String(Math.floor(elapsedTime / 60)).padStart(2, "0");
+    const secs = String(Math.floor(elapsedTime % 60)).padStart(2, "0");
+
+    overlayCard.className = `overlay-card ${isWin ? "win" : "loss"}`;
+    overlayTitle.textContent = isWin ? `LEVEL ${currentLevel} COMPLETE` : "MISSION FAILED";
+    overlayMessage.textContent = isWin
+      ? "Extracted undetected through the stealth zone."
+      : "You were spotted by the aerial camera.";
+
+    finalScoreEl.textContent = score;
+    finalTimeEl.textContent = `${mins}:${secs}`;
+    overlayStats.style.display = isWin ? "flex" : "none";
+    nextLevelBtn.style.display = isWin ? "inline-block" : "none";
+    retryBtn.textContent = isWin ? "Replay Level" : "Retry Level";
+
+    gameOverlay.classList.remove("hidden");
+  }
+
   function resetGame() {
+    gameOverlay.classList.add("hidden");
     player.x = startZone.x + startZone.w / 2;
     player.y = startZone.y + startZone.h / 2;
     player.vx = 0;
@@ -194,6 +236,8 @@
       player.y <= finishZone.y + finishZone.h
     ) {
       gameState = "won";
+      updateHUD();
+      showOverlay(true);
     }
   }
 
@@ -228,6 +272,8 @@
     if (isDetected) {
       alertAnimTime += dt * 8;
       gameState = "lost";
+      updateHUD();
+      showOverlay(false);
     } else {
       alertAnimTime = 0;
     }
@@ -837,48 +883,7 @@
   }
 
   function drawGameOverlay() {
-    if (gameState === "playing") return;
-
-    ctx.save();
-    ctx.fillStyle = "rgba(3, 7, 14, 0.72)";
-    ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-
-    const isWin = gameState === "won";
-    ctx.strokeStyle = isWin ? "#4ade80" : "#ef4444";
-    ctx.lineWidth = 2;
-    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-    ctx.fillRect(WORLD_WIDTH / 2 - 210, WORLD_HEIGHT / 2 - 65, 420, 130);
-    ctx.strokeRect(WORLD_WIDTH / 2 - 210, WORLD_HEIGHT / 2 - 65, 420, 130);
-
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
-    ctx.fillStyle = isWin ? "#4ade80" : "#f87171";
-    ctx.font = "700 22px 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(
-      isWin ? "MISSION COMPLETE" : "MISSION FAILED",
-      WORLD_WIDTH / 2,
-      WORLD_HEIGHT / 2 - 24
-    );
-
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "500 13px 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(
-      isWin
-        ? "Extracted undetected through the stealth zone."
-        : "You were spotted by the aerial camera.",
-      WORLD_WIDTH / 2,
-      WORLD_HEIGHT / 2 + 6
-    );
-
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "600 12px 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(
-      "Press R or Space to Play Again",
-      WORLD_WIDTH / 2,
-      WORLD_HEIGHT / 2 + 36
-    );
-    ctx.restore();
+    // Handled by #gameOverlay DOM modal for interactive buttons
   }
 
   let lastTime = performance.now();
