@@ -37,6 +37,13 @@
     label: "EXTRACT"
   };
 
+  // Designated safe zones providing temporary protection from camera detection
+  const safeZones = [
+    { x: 310, y: 82, w: 68, h: 68, label: "SAFE" },
+    { x: 455, y: 390, w: 72, h: 68, label: "SAFE" },
+    { x: 615, y: 236, w: 68, h: 68, label: "SAFE" }
+  ];
+
   const obstacles = [
     // Small crates & concrete barriers
     { x: 170, y: 155, w: 42, h: 42, type: "crate" },
@@ -101,13 +108,30 @@
   ];
 
   let isDetected = false;
+  let inSafeZone = false;
   let alertAnimTime = 0;
 
+  function isPlayerInSafeZone() {
+    for (const sz of safeZones) {
+      if (
+        player.x >= sz.x &&
+        player.x <= sz.x + sz.w &&
+        player.y >= sz.y &&
+        player.y <= sz.y + sz.h
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function checkCameraDetection(dt) {
+    inSafeZone = isPlayerInSafeZone();
     isDetected = false;
+
     for (const cam of aerialCameras) {
       const dist = Math.hypot(player.x - cam.x, player.y - cam.y);
-      if (dist <= cam.detectionRadius + player.radius * 0.6) {
+      if (!inSafeZone && dist <= cam.detectionRadius + player.radius * 0.6) {
         isDetected = true;
         cam.alertActive = true;
       } else {
@@ -503,6 +527,38 @@
     ctx.fillText(zone.label, zone.x + zone.w / 2, zone.y + zone.h / 2);
   }
 
+  function drawSafeZones(now) {
+    const pulse = 0.5 + 0.5 * Math.sin(now * 0.003);
+    for (const sz of safeZones) {
+      const playerInside =
+        player.x >= sz.x &&
+        player.x <= sz.x + sz.w &&
+        player.y >= sz.y &&
+        player.y <= sz.y + sz.h;
+
+      ctx.save();
+      ctx.fillStyle = playerInside
+        ? `rgba(45, 212, 191, ${0.18 + pulse * 0.08})`
+        : `rgba(45, 212, 191, ${0.07 + pulse * 0.04})`;
+      ctx.fillRect(sz.x, sz.y, sz.w, sz.h);
+
+      ctx.strokeStyle = playerInside
+        ? "rgba(94, 234, 212, 0.85)"
+        : "rgba(45, 212, 191, 0.42)";
+      ctx.lineWidth = playerInside ? 2 : 1.2;
+      ctx.setLineDash([5, 5]);
+      ctx.strokeRect(sz.x, sz.y, sz.w, sz.h);
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = playerInside ? "#99f6e4" : "rgba(94, 234, 212, 0.65)";
+      ctx.font = "700 10px 'Segoe UI', Roboto, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(sz.label, sz.x + sz.w / 2, sz.y + 12);
+      ctx.restore();
+    }
+  }
+
   function drawObstacles() {
     for (const obs of obstacles) {
       // Top-down drop shadow
@@ -592,18 +648,26 @@
       );
     }
 
-    ctx.fillStyle = isDetected ? "rgba(127, 29, 29, 0.88)" : "rgba(15, 23, 42, 0.78)";
-    ctx.strokeStyle = isDetected ? "#ef4444" : "#334155";
+    ctx.fillStyle = isDetected
+      ? "rgba(127, 29, 29, 0.88)"
+      : inSafeZone
+        ? "rgba(19, 78, 74, 0.85)"
+        : "rgba(15, 23, 42, 0.78)";
+    ctx.strokeStyle = isDetected ? "#ef4444" : inSafeZone ? "#2dd4bf" : "#334155";
     ctx.lineWidth = 1.5;
-    ctx.fillRect(WORLD_WIDTH / 2 - 110, 26, 220, 28);
-    ctx.strokeRect(WORLD_WIDTH / 2 - 110, 26, 220, 28);
+    ctx.fillRect(WORLD_WIDTH / 2 - 115, 26, 230, 28);
+    ctx.strokeRect(WORLD_WIDTH / 2 - 115, 26, 230, 28);
 
-    ctx.fillStyle = isDetected ? "#fca5a5" : "#38bdf8";
+    ctx.fillStyle = isDetected ? "#fca5a5" : inSafeZone ? "#99f6e4" : "#38bdf8";
     ctx.font = "700 12px 'Segoe UI', Roboto, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(
-      isDetected ? "ALERT // PLAYER DETECTED" : "STATUS // STEALTH",
+      isDetected
+        ? "ALERT // PLAYER DETECTED"
+        : inSafeZone
+          ? "STATUS // SAFE ZONE"
+          : "STATUS // STEALTH",
       WORLD_WIDTH / 2,
       40
     );
@@ -645,6 +709,7 @@
       "rgba(34, 197, 94, 0.65)",
       "#4ade80"
     );
+    drawSafeZones(now);
     drawObstacles();
     drawPlayer();
     drawAerialCameras();
