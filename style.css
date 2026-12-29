@@ -28,6 +28,7 @@ body {
 }
 
 #game-container {
+  position: relative;
   width: min(92vw, 960px);
   aspect-ratio: 16 / 9;
   max-height: 88vh;
@@ -38,13 +39,110 @@ body {
     0 0 30px rgba(0, 0, 0, 0.85),
     0 0 18px rgba(56, 189, 248, 0.08);
   display: flex;
-  justify-content: center;
-  align-items: center;
+  flex-direction: column;
   overflow: hidden;
+}
+
+#hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: rgba(10, 15, 24, 0.94);
+  border-bottom: 1px solid var(--border-stealth);
+  font-size: 12px;
+  z-index: 2;
+}
+
+.hud-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-label {
+  color: #64748b;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+
+.hud-value {
+  color: #e2e8f0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+
+.status-stealth {
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+.status-safe {
+  background: rgba(45, 212, 191, 0.14);
+  color: #2dd4bf;
+  border: 1px solid rgba(45, 212, 191, 0.45);
+}
+
+.status-detected {
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.6);
+}
+
+.hud-progress-wrap {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 110px;
+}
+
+.progress-track {
+  width: 110px;
+  height: 6px;
+  background: #1e293b;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #4ade80);
+  transition: width 0.08s linear;
+}
+
+#restartBtn {
+  background: #162032;
+  color: #38bdf8;
+  border: 1px solid #28405c;
+  border-radius: 5px;
+  padding: 5px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+#restartBtn:hover {
+  background: #1e2e46;
+  border-color: #38bdf8;
 }
 
 #gameCanvas {
   width: 100%;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   display: block;
 }

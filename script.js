@@ -3,6 +3,15 @@
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
 
+  // HUD DOM elements
+  const hudLevelEl = document.getElementById("hud-level");
+  const hudScoreEl = document.getElementById("hud-score");
+  const hudTimeEl = document.getElementById("hud-time");
+  const hudStatusEl = document.getElementById("hud-status");
+  const hudProgressTextEl = document.getElementById("hud-progress-text");
+  const hudProgressBarEl = document.getElementById("hud-progress-bar");
+  const restartBtn = document.getElementById("restartBtn");
+
   // Logical coordinate space (16:9) for consistent layout across screen sizes
   const WORLD_WIDTH = 960;
   const WORLD_HEIGHT = 540;
@@ -118,9 +127,18 @@
   ];
 
   let gameState = "playing"; // "playing" | "won" | "lost"
+  let currentLevel = 1;
+  let score = 0;
+  let elapsedTime = 0;
+  let missionProgress = 0;
   let isDetected = false;
   let inSafeZone = false;
   let alertAnimTime = 0;
+
+  restartBtn.addEventListener("click", () => {
+    resetGame();
+    restartBtn.blur();
+  });
 
   function resetGame() {
     player.x = startZone.x + startZone.w / 2;
@@ -131,6 +149,9 @@
     player.isMoving = false;
     player.animTime = 0;
 
+    elapsedTime = 0;
+    score = 0;
+    missionProgress = 0;
     isDetected = false;
     inSafeZone = false;
     alertAnimTime = 0;
@@ -138,6 +159,41 @@
 
     for (const cam of aerialCameras) {
       cam.alertActive = false;
+    }
+    updateHUD();
+  }
+
+  function updateHUD() {
+    const startX = startZone.x + startZone.w / 2;
+    const endX = finishZone.x + finishZone.w / 2;
+    const rawProgress = ((player.x - startX) / (endX - startX)) * 100;
+    missionProgress = Math.max(0, Math.min(100, Math.round(rawProgress)));
+
+    if (gameState === "playing") {
+      score = Math.max(0, missionProgress * 10 - Math.floor(elapsedTime * 2));
+    } else if (gameState === "won") {
+      missionProgress = 100;
+    }
+
+    const mins = String(Math.floor(elapsedTime / 60)).padStart(2, "0");
+    const secs = String(Math.floor(elapsedTime % 60)).padStart(2, "0");
+
+    hudLevelEl.textContent = currentLevel;
+    hudScoreEl.textContent = score;
+    hudTimeEl.textContent = `${mins}:${secs}`;
+    hudProgressTextEl.textContent = `${missionProgress}%`;
+    hudProgressBarEl.style.width = `${missionProgress}%`;
+
+    hudStatusEl.className = "hud-badge";
+    if (isDetected) {
+      hudStatusEl.textContent = "DETECTED";
+      hudStatusEl.classList.add("status-detected");
+    } else if (inSafeZone) {
+      hudStatusEl.textContent = "SAFE ZONE";
+      hudStatusEl.classList.add("status-safe");
+    } else {
+      hudStatusEl.textContent = "STEALTH";
+      hudStatusEl.classList.add("status-stealth");
     }
   }
 
@@ -481,7 +537,7 @@
   }
 
   function resizeCanvas() {
-    const rect = container.getBoundingClientRect();
+    const rect = canvas.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
 
     canvas.width = Math.floor(rect.width * dpr);
@@ -821,6 +877,7 @@
     lastTime = now;
 
     if (gameState === "playing") {
+      elapsedTime += dt;
       updatePlayer(dt);
       updateAerialCameras(dt);
       checkCameraDetection(dt);
@@ -828,6 +885,7 @@
     } else if (gameState === "lost") {
       alertAnimTime += dt * 8;
     }
+    updateHUD();
 
     drawGrassyGround();
     drawConcretePathways();

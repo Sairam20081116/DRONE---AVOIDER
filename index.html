@@ -8,6 +8,31 @@
 </head>
 <body>
   <main id="game-container">
+    <header id="hud" aria-label="Game Heads-Up Display">
+      <div class="hud-item">
+        <span class="hud-label">LEVEL</span>
+        <span id="hud-level" class="hud-value">1</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">SCORE</span>
+        <span id="hud-score" class="hud-value">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">TIME</span>
+        <span id="hud-time" class="hud-value">00:00</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">STATUS</span>
+        <span id="hud-status" class="hud-badge status-stealth">STEALTH</span>
+      </div>
+      <div class="hud-item hud-progress-wrap">
+        <span class="hud-label">PROGRESS <span id="hud-progress-text">0%</span></span>
+        <div class="progress-track">
+          <div id="hud-progress-bar" class="progress-fill"></div>
+        </div>
+      </div>
+      <button id="restartBtn" type="button">RESTART</button>
+    </header>
     <canvas id="gameCanvas" aria-label="Drone-Avoider Game Canvas"></canvas>
   </main>
 
