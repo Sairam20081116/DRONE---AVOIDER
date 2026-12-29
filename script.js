@@ -45,14 +45,24 @@
   ];
 
   const obstacles = [
-    // Small crates & concrete barriers
+    // Boxes / crates
     { x: 170, y: 155, w: 42, h: 42, type: "crate" },
     { x: 170, y: 345, w: 42, h: 42, type: "crate" },
-    { x: 375, y: 195, w: 64, h: 28, type: "barrier" },
-    { x: 520, y: 317, w: 64, h: 28, type: "barrier" },
     { x: 455, y: 248, w: 50, h: 44, type: "crate" },
     { x: 755, y: 155, w: 42, h: 42, type: "crate" },
-    { x: 755, y: 345, w: 42, h: 42, type: "crate" }
+    { x: 755, y: 345, w: 42, h: 42, type: "crate" },
+
+    // Concrete tactical barriers
+    { x: 375, y: 195, w: 64, h: 28, type: "barrier" },
+    { x: 520, y: 317, w: 64, h: 28, type: "barrier" },
+
+    // Interior solid walls
+    { x: 310, y: 295, w: 22, h: 86, type: "wall" },
+    { x: 625, y: 155, w: 22, h: 86, type: "wall" },
+
+    // Decorative stealth structures (comms/sensor pillars)
+    { x: 470, y: 115, w: 32, h: 32, type: "pillar" },
+    { x: 470, y: 395, w: 32, h: 32, type: "pillar" }
   ];
 
   // Subtle deterministic grass patches for night-ops ground texture
@@ -288,22 +298,38 @@
     keys.delete(e.key.toLowerCase());
   });
 
-  function resolveCircleRectCollision(cx, cy, r, rect) {
-    const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
-    const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
-    const dx = cx - closestX;
-    const dy = cy - closestY;
-    const distSq = dx * dx + dy * dy;
+  // Accurate AABB rectangle-based collision resolution for player vs solid obstacles
+  function resolveRectRectCollision(entity, rect) {
+    const half = entity.radius;
+    const pLeft = entity.x - half;
+    const pRight = entity.x + half;
+    const pTop = entity.y - half;
+    const pBottom = entity.y + half;
 
-    if (distSq < r * r && distSq > 0.0001) {
-      const dist = Math.sqrt(distSq);
-      const overlap = r - dist;
-      return {
-        x: cx + (dx / dist) * overlap,
-        y: cy + (dy / dist) * overlap
-      };
+    const rLeft = rect.x;
+    const rRight = rect.x + rect.w;
+    const rTop = rect.y;
+    const rBottom = rect.y + rect.h;
+
+    if (pRight <= rLeft || pLeft >= rRight || pBottom <= rTop || pTop >= rBottom) {
+      return;
     }
-    return { x: cx, y: cy };
+
+    const overlapLeft = pRight - rLeft;
+    const overlapRight = rRight - pLeft;
+    const overlapTop = pBottom - rTop;
+    const overlapBottom = rBottom - pTop;
+
+    const minOverlapX = Math.min(overlapLeft, overlapRight);
+    const minOverlapY = Math.min(overlapTop, overlapBottom);
+
+    if (minOverlapX < minOverlapY) {
+      entity.x += overlapLeft < overlapRight ? -overlapLeft : overlapRight;
+      entity.vx = 0;
+    } else {
+      entity.y += overlapTop < overlapBottom ? -overlapTop : overlapBottom;
+      entity.vy = 0;
+    }
   }
 
   function updatePlayer(dt) {
@@ -359,11 +385,9 @@
     player.x = Math.max(minX, Math.min(maxX, player.x));
     player.y = Math.max(minY, Math.min(maxY, player.y));
 
-    // Resolve collisions with obstacles
+    // Resolve AABB rectangle collisions with solid obstacles
     for (const obs of obstacles) {
-      const resolved = resolveCircleRectCollision(player.x, player.y, player.radius, obs);
-      player.x = resolved.x;
-      player.y = resolved.y;
+      resolveRectRectCollision(player, obs);
     }
   }
 
@@ -593,6 +617,30 @@
         // Hazard stripe accent
         ctx.fillStyle = "rgba(245, 158, 11, 0.55)";
         ctx.fillRect(obs.x + 6, obs.y + obs.h / 2 - 2, obs.w - 12, 4);
+      } else if (obs.type === "wall") {
+        // Solid interior wall
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+
+        ctx.fillStyle = "rgba(148, 163, 184, 0.12)";
+        ctx.fillRect(obs.x + 4, obs.y + 4, obs.w - 8, obs.h - 8);
+      } else if (obs.type === "pillar") {
+        // Decorative stealth comms/sensor structure
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+
+        ctx.fillStyle = "rgba(56, 189, 248, 0.55)";
+        ctx.beginPath();
+        ctx.arc(obs.x + obs.w / 2, obs.y + obs.h / 2, 5, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
   }
