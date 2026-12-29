@@ -53,25 +53,13 @@
     { x: 615, y: 236, w: 68, h: 68, label: "SAFE" }
   ];
 
+  // Level 1: Beginner-friendly training obstacles (limited & well-spaced)
   const obstacles = [
-    // Boxes / crates
-    { x: 170, y: 155, w: 42, h: 42, type: "crate" },
-    { x: 170, y: 345, w: 42, h: 42, type: "crate" },
+    { x: 200, y: 170, w: 42, h: 42, type: "crate" },
+    { x: 200, y: 330, w: 42, h: 42, type: "crate" },
     { x: 455, y: 248, w: 50, h: 44, type: "crate" },
-    { x: 755, y: 155, w: 42, h: 42, type: "crate" },
-    { x: 755, y: 345, w: 42, h: 42, type: "crate" },
-
-    // Concrete tactical barriers
-    { x: 375, y: 195, w: 64, h: 28, type: "barrier" },
-    { x: 520, y: 317, w: 64, h: 28, type: "barrier" },
-
-    // Interior solid walls
-    { x: 310, y: 295, w: 22, h: 86, type: "wall" },
-    { x: 625, y: 155, w: 22, h: 86, type: "wall" },
-
-    // Decorative stealth structures (comms/sensor pillars)
-    { x: 470, y: 115, w: 32, h: 32, type: "pillar" },
-    { x: 470, y: 395, w: 32, h: 32, type: "pillar" }
+    { x: 730, y: 170, w: 42, h: 42, type: "crate" },
+    { x: 730, y: 330, w: 42, h: 42, type: "crate" }
   ];
 
   // Subtle deterministic grass patches for night-ops ground texture
@@ -106,20 +94,20 @@
     }
   }
 
-  // Aerial camera (patrolling drone with predefined patrol area)
+  // Level 1: Single aerial camera with gentle training patrol speed
   const aerialCameras = [
     {
       x: 340,
       y: 160,
       radius: 15,
-      detectionRadius: 95,
-      vx: 110,
-      vy: 75,
+      detectionRadius: 85,
+      vx: 85,
+      vy: 55,
       patrolBounds: {
-        minX: 240,
-        maxX: 720,
-        minY: 100,
-        maxY: 440
+        minX: 250,
+        maxX: 710,
+        minY: 110,
+        maxY: 430
       },
       rotorAngle: 0,
       scanAngle: 0
@@ -170,9 +158,10 @@
     missionProgress = Math.max(0, Math.min(100, Math.round(rawProgress)));
 
     if (gameState === "playing") {
-      score = Math.max(0, missionProgress * 10 - Math.floor(elapsedTime * 2));
+      score = missionProgress * 10; // No time pressure in Level 1 training
     } else if (gameState === "won") {
       missionProgress = 100;
+      score = 1000;
     }
 
     const mins = String(Math.floor(elapsedTime / 60)).padStart(2, "0");
@@ -825,6 +814,28 @@
     ctx.restore();
   }
 
+  function drawTrainingInstructions() {
+    if (currentLevel !== 1 || gameState !== "playing") return;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(10, 15, 24, 0.72)";
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.3)";
+    ctx.lineWidth = 1;
+    ctx.fillRect(28, WORLD_HEIGHT - 54, WORLD_WIDTH - 56, 28);
+    ctx.strokeRect(28, WORLD_HEIGHT - 54, WORLD_WIDTH - 56, 28);
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "500 12px 'Segoe UI', Roboto, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(
+      "TRAINING: Move with WASD / Arrows  |  Avoid the red drone scan  |  Use teal SAFE zones for cover  |  Reach EXTRACT",
+      WORLD_WIDTH / 2,
+      WORLD_HEIGHT - 40
+    );
+    ctx.restore();
+  }
+
   function drawGameOverlay() {
     if (gameState === "playing") return;
 
@@ -908,6 +919,7 @@
     drawBoundaryWalls();
     drawStealthVignette();
     drawDetectionHUD();
+    drawTrainingInstructions();
     drawGameOverlay();
 
     requestAnimationFrame(render);
