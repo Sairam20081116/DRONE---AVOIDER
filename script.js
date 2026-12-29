@@ -28,18 +28,119 @@
   const WORLD_HEIGHT = 540;
   const WALL_THICKNESS = 18;
 
-  // Environment layout definitions
-  const pathways = [
-    // Main horizontal concrete walkway connecting start to finish
-    { x: 40, y: 235, w: 880, h: 70 },
-    // Upper tactical bypass
-    { x: 240, y: 95, w: 480, h: 52 },
-    // Lower tactical bypass
-    { x: 240, y: 393, w: 480, h: 52 },
-    // Vertical connectors
-    { x: 240, y: 95, w: 56, h: 350 },
-    { x: 664, y: 95, w: 56, h: 350 }
-  ];
+  // Active level data (populated by loadLevel)
+  let pathways = [];
+  let safeZones = [];
+  let obstacles = [];
+  let movingBlocks = [];
+  let aerialCameras = [];
+
+  function loadLevel(levelNum) {
+    currentLevel = levelNum;
+
+    if (levelNum === 1) {
+      pathways = [
+        { x: 40, y: 235, w: 880, h: 70 },
+        { x: 240, y: 95, w: 480, h: 52 },
+        { x: 240, y: 393, w: 480, h: 52 },
+        { x: 240, y: 95, w: 56, h: 350 },
+        { x: 664, y: 95, w: 56, h: 350 }
+      ];
+
+      safeZones = [
+        { x: 310, y: 82, w: 68, h: 68, label: "SAFE" },
+        { x: 455, y: 390, w: 72, h: 68, label: "SAFE" },
+        { x: 615, y: 236, w: 68, h: 68, label: "SAFE" }
+      ];
+
+      obstacles = [
+        { x: 200, y: 170, w: 42, h: 42, type: "crate" },
+        { x: 200, y: 330, w: 42, h: 42, type: "crate" },
+        { x: 455, y: 248, w: 50, h: 44, type: "crate" },
+        { x: 730, y: 170, w: 42, h: 42, type: "crate" },
+        { x: 730, y: 330, w: 42, h: 42, type: "crate" }
+      ];
+
+      movingBlocks = [];
+
+      aerialCameras = [
+        {
+          x: 340,
+          y: 160,
+          radius: 15,
+          detectionRadius: 85,
+          vx: 85,
+          vy: 55,
+          patrolBounds: { minX: 250, maxX: 710, minY: 110, maxY: 430 },
+          rotorAngle: 0,
+          scanAngle: 0
+        }
+      ];
+    } else {
+      // Level 2: Narrower pathways, additional obstacles, moving blocks, 2 aerial cameras
+      pathways = [
+        { x: 40, y: 248, w: 180, h: 44 },
+        { x: 220, y: 85, w: 42, h: 370 },
+        { x: 220, y: 85, w: 520, h: 42 },
+        { x: 220, y: 413, w: 520, h: 42 },
+        { x: 460, y: 127, w: 42, h: 286 },
+        { x: 700, y: 85, w: 42, h: 370 },
+        { x: 742, y: 248, w: 178, h: 44 }
+      ];
+
+      safeZones = [
+        { x: 228, y: 92, w: 54, h: 54, label: "SAFE" },
+        { x: 454, y: 243, w: 54, h: 54, label: "SAFE" },
+        { x: 682, y: 394, w: 54, h: 54, label: "SAFE" }
+      ];
+
+      obstacles = [
+        { x: 150, y: 165, w: 38, h: 38, type: "crate" },
+        { x: 150, y: 335, w: 38, h: 38, type: "crate" },
+        { x: 310, y: 160, w: 22, h: 95, type: "wall" },
+        { x: 310, y: 310, w: 22, h: 75, type: "wall" },
+        { x: 375, y: 215, w: 58, h: 24, type: "barrier" },
+        { x: 530, y: 300, w: 58, h: 24, type: "barrier" },
+        { x: 615, y: 155, w: 22, h: 95, type: "wall" },
+        { x: 615, y: 310, w: 22, h: 75, type: "wall" },
+        { x: 775, y: 165, w: 38, h: 38, type: "crate" },
+        { x: 775, y: 335, w: 38, h: 38, type: "crate" },
+        { x: 365, y: 105, w: 28, h: 28, type: "pillar" },
+        { x: 565, y: 405, w: 28, h: 28, type: "pillar" }
+      ];
+
+      movingBlocks = [
+        { x: 340, y: 135, w: 36, h: 36, vx: 0, vy: 80, minX: 340, maxX: 340, minY: 135, maxY: 365 },
+        { x: 545, y: 365, w: 36, h: 36, vx: 0, vy: -85, minX: 545, maxX: 545, minY: 135, maxY: 365 },
+        { x: 280, y: 255, w: 40, h: 30, vx: 90, vy: 0, minX: 270, maxX: 415, minY: 255, maxY: 255 }
+      ];
+
+      aerialCameras = [
+        {
+          x: 320,
+          y: 160,
+          radius: 15,
+          detectionRadius: 90,
+          vx: 110,
+          vy: 75,
+          patrolBounds: { minX: 230, maxX: 470, minY: 95, maxY: 445 },
+          rotorAngle: 0,
+          scanAngle: 0
+        },
+        {
+          x: 640,
+          y: 380,
+          radius: 15,
+          detectionRadius: 90,
+          vx: -115,
+          vy: -80,
+          patrolBounds: { minX: 490, maxX: 730, minY: 95, maxY: 445 },
+          rotorAngle: 0,
+          scanAngle: 0
+        }
+      ];
+    }
+  }
 
   const startZone = {
     x: 42,
@@ -56,22 +157,6 @@
     h: 100,
     label: "EXTRACT"
   };
-
-  // Designated safe zones providing temporary protection from camera detection
-  const safeZones = [
-    { x: 310, y: 82, w: 68, h: 68, label: "SAFE" },
-    { x: 455, y: 390, w: 72, h: 68, label: "SAFE" },
-    { x: 615, y: 236, w: 68, h: 68, label: "SAFE" }
-  ];
-
-  // Level 1: Beginner-friendly training obstacles (limited & well-spaced)
-  const obstacles = [
-    { x: 200, y: 170, w: 42, h: 42, type: "crate" },
-    { x: 200, y: 330, w: 42, h: 42, type: "crate" },
-    { x: 455, y: 248, w: 50, h: 44, type: "crate" },
-    { x: 730, y: 170, w: 42, h: 42, type: "crate" },
-    { x: 730, y: 330, w: 42, h: 42, type: "crate" }
-  ];
 
   // Subtle deterministic grass patches for night-ops ground texture
   const grassPatches = [
@@ -105,25 +190,8 @@
     }
   }
 
-  // Level 1: Single aerial camera with gentle training patrol speed
-  const aerialCameras = [
-    {
-      x: 340,
-      y: 160,
-      radius: 15,
-      detectionRadius: 85,
-      vx: 85,
-      vy: 55,
-      patrolBounds: {
-        minX: 250,
-        maxX: 710,
-        minY: 110,
-        maxY: 430
-      },
-      rotorAngle: 0,
-      scanAngle: 0
-    }
-  ];
+  // Level 1 initialized on startup
+  loadLevel(1);
 
   let gameState = "playing"; // "playing" | "won" | "lost"
   let currentLevel = 1;
@@ -169,8 +237,49 @@
     gameOverlay.classList.remove("hidden");
   }
 
+  function updateMovingBlocks(dt) {
+    for (const mb of movingBlocks) {
+      mb.x += mb.vx * dt;
+      mb.y += mb.vy * dt;
+
+      if (mb.x <= mb.minX) {
+        mb.x = mb.minX;
+        mb.vx = Math.abs(mb.vx);
+      } else if (mb.x >= mb.maxX) {
+        mb.x = mb.maxX;
+        mb.vx = -Math.abs(mb.vx);
+      }
+
+      if (mb.y <= mb.minY) {
+        mb.y = mb.minY;
+        mb.vy = Math.abs(mb.vy);
+      } else if (mb.y >= mb.maxY) {
+        mb.y = mb.maxY;
+        mb.vy = -Math.abs(mb.vy);
+      }
+    }
+  }
+
+  function drawMovingBlocks() {
+    for (const mb of movingBlocks) {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+      ctx.fillRect(mb.x + 4, mb.y + 5, mb.w, mb.h);
+
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(mb.x, mb.y, mb.w, mb.h);
+
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(mb.x, mb.y, mb.w, mb.h);
+
+      ctx.fillStyle = "rgba(245, 158, 11, 0.65)";
+      ctx.fillRect(mb.x + 5, mb.y + mb.h / 2 - 2, mb.w - 10, 4);
+    }
+  }
+
   function resetGame() {
     gameOverlay.classList.add("hidden");
+    loadLevel(currentLevel);
     player.x = startZone.x + startZone.w / 2;
     player.y = startZone.y + startZone.h / 2;
     player.vx = 0;
@@ -512,9 +621,12 @@
     player.x = Math.max(minX, Math.min(maxX, player.x));
     player.y = Math.max(minY, Math.min(maxY, player.y));
 
-    // Resolve AABB rectangle collisions with solid obstacles
+    // Resolve AABB rectangle collisions with solid obstacles & moving blocks
     for (const obs of obstacles) {
       resolveRectRectCollision(player, obs);
+    }
+    for (const mb of movingBlocks) {
+      resolveRectRectCollision(player, mb);
     }
   }
 
@@ -894,6 +1006,7 @@
 
     if (gameState === "playing") {
       elapsedTime += dt;
+      updateMovingBlocks(dt);
       updatePlayer(dt);
       updateAerialCameras(dt);
       checkCameraDetection(dt);
@@ -919,6 +1032,7 @@
     );
     drawSafeZones(now);
     drawObstacles();
+    drawMovingBlocks();
     drawPlayer();
     drawAerialCameras();
     drawBoundaryWalls();
