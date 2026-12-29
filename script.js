@@ -80,38 +80,47 @@
     }
   }
 
-  // Aerial camera (patrolling drone)
+  // Aerial camera (patrolling drone with predefined patrol area)
   const aerialCameras = [
     {
       x: 340,
-      y: 140,
+      y: 160,
       radius: 15,
       detectionRadius: 95,
-      speed: 95,
+      vx: 110,
+      vy: 75,
+      patrolBounds: {
+        minX: 240,
+        maxX: 720,
+        minY: 100,
+        maxY: 440
+      },
       rotorAngle: 0,
-      scanAngle: 0,
-      waypoints: [
-        { x: 340, y: 140 },
-        { x: 620, y: 140 },
-        { x: 620, y: 400 },
-        { x: 340, y: 400 }
-      ],
-      currentWaypoint: 1
+      scanAngle: 0
     }
   ];
 
   function updateAerialCameras(dt) {
     for (const cam of aerialCameras) {
-      const target = cam.waypoints[cam.currentWaypoint];
-      const dx = target.x - cam.x;
-      const dy = target.y - cam.y;
-      const dist = Math.hypot(dx, dy);
+      cam.x += cam.vx * dt;
+      cam.y += cam.vy * dt;
 
-      if (dist < 4) {
-        cam.currentWaypoint = (cam.currentWaypoint + 1) % cam.waypoints.length;
-      } else {
-        cam.x += (dx / dist) * cam.speed * dt;
-        cam.y += (dy / dist) * cam.speed * dt;
+      // Change horizontal direction at assigned patrol boundaries
+      if (cam.x <= cam.patrolBounds.minX) {
+        cam.x = cam.patrolBounds.minX;
+        cam.vx = Math.abs(cam.vx);
+      } else if (cam.x >= cam.patrolBounds.maxX) {
+        cam.x = cam.patrolBounds.maxX;
+        cam.vx = -Math.abs(cam.vx);
+      }
+
+      // Change vertical direction at assigned patrol boundaries
+      if (cam.y <= cam.patrolBounds.minY) {
+        cam.y = cam.patrolBounds.minY;
+        cam.vy = Math.abs(cam.vy);
+      } else if (cam.y >= cam.patrolBounds.maxY) {
+        cam.y = cam.patrolBounds.maxY;
+        cam.vy = -Math.abs(cam.vy);
       }
 
       cam.rotorAngle += dt * 18;
