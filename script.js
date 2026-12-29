@@ -333,6 +333,17 @@
     updateHUD();
   }
 
+  function calculateFinalScore() {
+    const completionBonus = 1000;
+    const stealthObjectiveBonus = 500;
+    const timeBonus =
+      currentLevel === 1
+        ? 0 // Level 1 remains free from time pressure
+        : Math.max(0, Math.round(800 - elapsedTime * 12));
+
+    return completionBonus + stealthObjectiveBonus + timeBonus;
+  }
+
   function updateHUD() {
     const startX = startZone.x + startZone.w / 2;
     const endX = finishZone.x + finishZone.w / 2;
@@ -340,10 +351,13 @@
     missionProgress = Math.max(0, Math.min(100, Math.round(rawProgress)));
 
     if (gameState === "playing") {
-      score = missionProgress * 10; // No time pressure in Level 1 training
+      score =
+        currentLevel === 1
+          ? missionProgress * 10
+          : Math.max(0, missionProgress * 10 - Math.floor(elapsedTime * 4));
     } else if (gameState === "won") {
       missionProgress = 100;
-      score = 1000;
+      score = calculateFinalScore();
     }
 
     const mins = String(Math.floor(elapsedTime / 60)).padStart(2, "0");
