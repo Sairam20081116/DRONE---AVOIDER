@@ -60,6 +60,134 @@
     { x: 830, y: 455, r: 25 }
   ];
 
+  // Player character state (positioned at startZone center)
+  const player = {
+    x: startZone.x + startZone.w / 2,
+    y: startZone.y + startZone.h / 2,
+    radius: 13,
+    speed: 190,
+    angle: 0,
+    isMoving: false,
+    animTime: 0
+  };
+
+  // Keyboard input state (Arrow keys + WASD)
+  const keys = new Set();
+
+  window.addEventListener("keydown", (e) => {
+    const key = e.key.toLowerCase();
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)) {
+      e.preventDefault();
+      keys.add(key);
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    keys.delete(e.key.toLowerCase());
+  });
+
+  function resolveCircleRectCollision(cx, cy, r, rect) {
+    const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+    const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+    const dx = cx - closestX;
+    const dy = cy - closestY;
+    const distSq = dx * dx + dy * dy;
+
+    if (distSq < r * r && distSq > 0.0001) {
+      const dist = Math.sqrt(distSq);
+      const overlap = r - dist;
+      return {
+        x: cx + (dx / dist) * overlap,
+        y: cy + (dy / dist) * overlap
+      };
+    }
+    return { x: cx, y: cy };
+  }
+
+  function updatePlayer(dt) {
+    let moveX = 0;
+    let moveY = 0;
+
+    if (keys.has("arrowup") || keys.has("w")) moveY -= 1;
+    if (keys.has("arrowdown") || keys.has("s")) moveY += 1;
+    if (keys.has("arrowleft") || keys.has("a")) moveX -= 1;
+    if (keys.has("arrowright") || keys.has("d")) moveX += 1;
+
+    player.isMoving = moveX !== 0 || moveY !== 0;
+
+    if (player.isMoving) {
+      const len = Math.hypot(moveX, moveY);
+      moveX /= len;
+      moveY /= len;
+
+      player.x += moveX * player.speed * dt;
+      player.y += moveY * player.speed * dt;
+      player.angle = Math.atan2(moveY, moveX);
+      player.animTime += dt * 10;
+    } else {
+      player.animTime = 0;
+    }
+
+    // Keep player within boundary walls
+    const minX = WALL_THICKNESS + player.radius;
+    const maxX = WORLD_WIDTH - WALL_THICKNESS - player.radius;
+    const minY = WALL_THICKNESS + player.radius;
+    const maxY = WORLD_HEIGHT - WALL_THICKNESS - player.radius;
+
+    player.x = Math.max(minX, Math.min(maxX, player.x));
+    player.y = Math.max(minY, Math.min(maxY, player.y));
+
+    // Resolve collisions with obstacles
+    for (const obs of obstacles) {
+      const resolved = resolveCircleRectCollision(player.x, player.y, player.radius, obs);
+      player.x = resolved.x;
+      player.y = resolved.y;
+    }
+  }
+
+  function drawPlayer() {
+    const stride = player.isMoving ? Math.sin(player.animTime) * 4 : 0;
+    const bob = player.isMoving ? Math.abs(Math.cos(player.animTime)) * 1.2 : 0;
+
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.angle);
+
+    // Drop shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+    ctx.beginPath();
+    ctx.ellipse(2, 3, player.radius, player.radius * 0.85, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Animated feet/legs
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.ellipse(stride, -7, 5, 3.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(-stride, 7, 5, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Stealth suit torso/shoulders
+    ctx.fillStyle = "#0f172a";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 9 + bob * 0.3, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Helmet / head
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.arc(2, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Night-vision visor accent
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(5, -4, 3.5, 8);
+
+    ctx.restore();
+  }
+
   function resizeCanvas() {
     const rect = container.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
@@ -240,7 +368,14 @@
     ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
   }
 
-  function render() {
+  let lastTime = performance.now();
+
+  function render(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+
+    updatePlayer(dt);
+
     drawGrassyGround();
     drawConcretePathways();
     drawZone(
@@ -256,6 +391,7 @@
       "#4ade80"
     );
     drawObstacles();
+    drawPlayer();
     drawBoundaryWalls();
     drawStealthVignette();
 
