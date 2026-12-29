@@ -393,6 +393,7 @@
     initAudio();
     currentLevel = 1;
     resetGame();
+    playBtn.blur();
   });
 
   levelSelectBtn.addEventListener("click", () => {
@@ -482,7 +483,6 @@
   }
 
   function resetGame() {
-    gameOverlay.classList.add("hidden");
     loadLevel(currentLevel);
     player.x = startZone.x + startZone.w / 2;
     player.y = startZone.y + startZone.h / 2;
@@ -499,11 +499,11 @@
     inSafeZone = false;
     alertAnimTime = 0;
     particles.length = 0;
-    gameState = "playing";
 
     for (const cam of aerialCameras) {
       cam.alertActive = false;
     }
+    setGameState("playing");
     updateHUD();
   }
 
