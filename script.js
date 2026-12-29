@@ -64,12 +64,21 @@
   const player = {
     x: startZone.x + startZone.w / 2,
     y: startZone.y + startZone.h / 2,
+    vx: 0,
+    vy: 0,
     radius: 13,
-    speed: 190,
+    speed: 200, // Adjustable max movement speed (px/sec)
+    accel: 14,  // Smooth acceleration/deceleration responsiveness
     angle: 0,
     isMoving: false,
     animTime: 0
   };
+
+  function setPlayerSpeed(newSpeed) {
+    if (typeof newSpeed === "number" && newSpeed > 0) {
+      player.speed = newSpeed;
+    }
+  }
 
   // Keyboard input state (Arrow keys + WASD)
   const keys = new Set();
@@ -113,17 +122,37 @@
     if (keys.has("arrowleft") || keys.has("a")) moveX -= 1;
     if (keys.has("arrowright") || keys.has("d")) moveX += 1;
 
-    player.isMoving = moveX !== 0 || moveY !== 0;
+    const hasInput = moveX !== 0 || moveY !== 0;
 
-    if (player.isMoving) {
+    // Normalize diagonal input so diagonal movement has no speed advantage
+    if (hasInput) {
       const len = Math.hypot(moveX, moveY);
       moveX /= len;
       moveY /= len;
+    }
 
-      player.x += moveX * player.speed * dt;
-      player.y += moveY * player.speed * dt;
-      player.angle = Math.atan2(moveY, moveX);
-      player.animTime += dt * 10;
+    const targetVx = moveX * player.speed;
+    const targetVy = moveY * player.speed;
+    const blend = 1 - Math.exp(-player.accel * dt);
+
+    player.vx += (targetVx - player.vx) * blend;
+    player.vy += (targetVy - player.vy) * blend;
+
+    // Snap tiny residual velocity to zero
+    if (Math.hypot(player.vx, player.vy) < 1 && !hasInput) {
+      player.vx = 0;
+      player.vy = 0;
+    }
+
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+
+    const currentSpeed = Math.hypot(player.vx, player.vy);
+    player.isMoving = currentSpeed > 5;
+
+    if (player.isMoving) {
+      player.angle = Math.atan2(player.vy, player.vx);
+      player.animTime += dt * (currentSpeed / 18);
     } else {
       player.animTime = 0;
     }
