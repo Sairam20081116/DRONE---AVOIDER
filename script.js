@@ -113,7 +113,9 @@
         { x: 340, y: 135, w: 36, h: 36, vx: 0, vy: 80, minX: 340, maxX: 340, minY: 135, maxY: 365 },
         { x: 545, y: 365, w: 36, h: 36, vx: 0, vy: -85, minX: 545, maxX: 545, minY: 135, maxY: 365 },
         { x: 280, y: 255, w: 40, h: 30, vx: 90, vy: 0, minX: 270, maxX: 415, minY: 255, maxY: 255 },
-        { x: 650, y: 145, w: 36, h: 36, vx: 0, vy: 95, minX: 650, maxX: 650, minY: 135, maxY: 365 }
+        { x: 650, y: 145, w: 36, h: 36, vx: 0, vy: 95, minX: 650, maxX: 650, minY: 135, maxY: 365 },
+        { x: 400, y: 90, w: 36, h: 32, vx: 110, vy: 0, minX: 290, maxX: 580, minY: 90, maxY: 90 },
+        { x: 560, y: 418, w: 36, h: 32, vx: -115, vy: 0, minX: 290, maxX: 640, minY: 418, maxY: 418 }
       ];
 
       aerialCameras = [
