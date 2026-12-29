@@ -125,18 +125,35 @@
           vy: 75,
           patrolBounds: { minX: 230, maxX: 470, minY: 95, maxY: 445 },
           rotorAngle: 0,
-          scanAngle: 0
+          scanAngle: 0,
+          rotorSpeed: 18,
+          scanSpeed: 2.2
         },
         {
           x: 640,
           y: 380,
           radius: 15,
-          detectionRadius: 90,
+          detectionRadius: 95,
           vx: -115,
           vy: -80,
           patrolBounds: { minX: 490, maxX: 730, minY: 95, maxY: 445 },
-          rotorAngle: 0,
-          scanAngle: 0
+          rotorAngle: 1.2,
+          scanAngle: 2.0,
+          rotorSpeed: 22,
+          scanSpeed: -2.6
+        },
+        {
+          x: 360,
+          y: 270,
+          radius: 14,
+          detectionRadius: 78,
+          vx: 135,
+          vy: 0,
+          patrolBounds: { minX: 260, maxX: 700, minY: 270, maxY: 270 },
+          rotorAngle: 0.6,
+          scanAngle: 1.0,
+          rotorSpeed: 25,
+          scanSpeed: 3.1
         }
       ];
     }
@@ -411,8 +428,8 @@
         cam.vy = -Math.abs(cam.vy);
       }
 
-      cam.rotorAngle += dt * 18;
-      cam.scanAngle += dt * 2.2;
+      cam.rotorAngle += dt * (cam.rotorSpeed || 18);
+      cam.scanAngle += dt * (cam.scanSpeed || 2.2);
     }
   }
 
