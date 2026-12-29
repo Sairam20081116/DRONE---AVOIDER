@@ -12,16 +12,22 @@
   const hudProgressBarEl = document.getElementById("hud-progress-bar");
   const restartBtn = document.getElementById("restartBtn");
 
-  // End-state overlay DOM elements
+  // End-state & menu overlay DOM elements
   const gameOverlay = document.getElementById("gameOverlay");
-  const overlayCard = gameOverlay.querySelector(".overlay-card");
+  const overlayCard = document.getElementById("overlayCard");
   const overlayTitle = document.getElementById("overlayTitle");
   const overlayMessage = document.getElementById("overlayMessage");
   const overlayStats = document.getElementById("overlayStats");
   const finalScoreEl = document.getElementById("finalScore");
   const finalTimeEl = document.getElementById("finalTime");
+  const playBtn = document.getElementById("playBtn");
+  const levelSelectBtn = document.getElementById("levelSelectBtn");
+  const level1Btn = document.getElementById("level1Btn");
+  const level2Btn = document.getElementById("level2Btn");
+  const resumeBtn = document.getElementById("resumeBtn");
   const nextLevelBtn = document.getElementById("nextLevelBtn");
   const retryBtn = document.getElementById("retryBtn");
+  const menuBtn = document.getElementById("menuBtn");
 
   // Logical coordinate space (16:9) for consistent layout across screen sizes
   const WORLD_WIDTH = 960;
@@ -213,7 +219,7 @@
   // Level 1 initialized on startup
   loadLevel(1);
 
-  let gameState = "playing"; // "playing" | "won" | "lost"
+  let gameState = "menu"; // "menu" | "levelSelect" | "playing" | "paused" | "won" | "lost"
   let currentLevel = 1;
   let score = 0;
   let elapsedTime = 0;
@@ -222,9 +228,97 @@
   let inSafeZone = false;
   let alertAnimTime = 0;
 
+  function hideAllOverlayButtons() {
+    [playBtn, levelSelectBtn, level1Btn, level2Btn, resumeBtn, nextLevelBtn, retryBtn, menuBtn].forEach(
+      (btn) => {
+        btn.style.display = "none";
+      }
+    );
+  }
+
+  function setGameState(newState) {
+    gameState = newState;
+    hideAllOverlayButtons();
+    overlayStats.style.display = "none";
+    overlayCard.className = "overlay-card";
+
+    if (newState === "playing") {
+      gameOverlay.classList.add("hidden");
+      return;
+    }
+
+    gameOverlay.classList.remove("hidden");
+
+    if (newState === "menu") {
+      overlayTitle.textContent = "DRONE-AVOIDER";
+      overlayMessage.textContent = "Infiltrate the stealth zone. Avoid aerial cameras and reach EXTRACT.";
+      playBtn.style.display = "inline-block";
+      levelSelectBtn.style.display = "inline-block";
+    } else if (newState === "levelSelect") {
+      overlayTitle.textContent = "SELECT LEVEL";
+      overlayMessage.textContent = "Choose your infiltration mission.";
+      level1Btn.style.display = "inline-block";
+      level2Btn.style.display = "inline-block";
+      menuBtn.style.display = "inline-block";
+    } else if (newState === "paused") {
+      overlayTitle.textContent = "PAUSED";
+      overlayMessage.textContent = "Press P or Esc to resume.";
+      resumeBtn.style.display = "inline-block";
+      retryBtn.textContent = "Restart";
+      retryBtn.style.display = "inline-block";
+      menuBtn.style.display = "inline-block";
+    } else if (newState === "won") {
+      updateHUD();
+      const mins = String(Math.floor(elapsedTime / 60)).padStart(2, "0");
+      const secs = String(Math.floor(elapsedTime % 60)).padStart(2, "0");
+      overlayCard.classList.add("win");
+      overlayTitle.textContent = `LEVEL ${currentLevel} COMPLETE`;
+      overlayMessage.textContent = "Extracted undetected through the stealth zone.";
+      finalScoreEl.textContent = score;
+      finalTimeEl.textContent = `${mins}:${secs}`;
+      overlayStats.style.display = "flex";
+      if (currentLevel === 1) {
+        nextLevelBtn.style.display = "inline-block";
+      }
+      retryBtn.textContent = "Replay Level";
+      retryBtn.style.display = "inline-block";
+      menuBtn.style.display = "inline-block";
+    } else if (newState === "lost") {
+      overlayCard.classList.add("loss");
+      overlayTitle.textContent = "GAME OVER";
+      overlayMessage.textContent = "You were spotted by the aerial camera.";
+      retryBtn.textContent = "Retry Level";
+      retryBtn.style.display = "inline-block";
+      menuBtn.style.display = "inline-block";
+    }
+  }
+
   restartBtn.addEventListener("click", () => {
     resetGame();
     restartBtn.blur();
+  });
+
+  playBtn.addEventListener("click", () => {
+    currentLevel = 1;
+    resetGame();
+  });
+
+  levelSelectBtn.addEventListener("click", () => {
+    setGameState("levelSelect");
+  });
+
+  level1Btn.addEventListener("click", () => {
+    currentLevel = 1;
+    resetGame();
+  });
+
+  level2Btn.addEventListener("click", () => {
+    currentLevel = 2;
+    resetGame();
+  });
+
+  resumeBtn.addEventListener("click", () => {
+    setGameState("playing");
   });
 
   nextLevelBtn.addEventListener("click", () => {
@@ -238,24 +332,9 @@
     retryBtn.blur();
   });
 
-  function showOverlay(isWin) {
-    const mins = String(Math.floor(elapsedTime / 60)).padStart(2, "0");
-    const secs = String(Math.floor(elapsedTime % 60)).padStart(2, "0");
-
-    overlayCard.className = `overlay-card ${isWin ? "win" : "loss"}`;
-    overlayTitle.textContent = isWin ? `LEVEL ${currentLevel} COMPLETE` : "MISSION FAILED";
-    overlayMessage.textContent = isWin
-      ? "Extracted undetected through the stealth zone."
-      : "You were spotted by the aerial camera.";
-
-    finalScoreEl.textContent = score;
-    finalTimeEl.textContent = `${mins}:${secs}`;
-    overlayStats.style.display = isWin ? "flex" : "none";
-    nextLevelBtn.style.display = isWin ? "inline-block" : "none";
-    retryBtn.textContent = isWin ? "Replay Level" : "Retry Level";
-
-    gameOverlay.classList.remove("hidden");
-  }
+  menuBtn.addEventListener("click", () => {
+    setGameState("menu");
+  });
 
   function updateMovingBlocks(dt) {
     for (const mb of movingBlocks) {
@@ -389,9 +468,7 @@
       player.y >= finishZone.y &&
       player.y <= finishZone.y + finishZone.h
     ) {
-      gameState = "won";
-      updateHUD();
-      showOverlay(true);
+      setGameState("won");
     }
   }
 
@@ -425,9 +502,8 @@
 
     if (isDetected) {
       alertAnimTime += dt * 8;
-      gameState = "lost";
+      setGameState("lost");
       updateHUD();
-      showOverlay(false);
     } else {
       alertAnimTime = 0;
     }
@@ -569,7 +645,14 @@
       e.preventDefault();
       keys.add(key);
     }
-    if ((key === "r" || key === " ") && gameState !== "playing") {
+    if (key === "escape" || key === "p") {
+      if (gameState === "playing") {
+        setGameState("paused");
+      } else if (gameState === "paused") {
+        setGameState("playing");
+      }
+    }
+    if ((key === "r" || key === " ") && (gameState === "won" || gameState === "lost")) {
       e.preventDefault();
       resetGame();
     }
@@ -1092,5 +1175,6 @@
   window.addEventListener("resize", resizeCanvas);
 
   resizeCanvas();
+  setGameState("menu");
   requestAnimationFrame(render);
 })();

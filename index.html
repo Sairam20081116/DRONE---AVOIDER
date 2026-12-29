@@ -34,17 +34,23 @@
       <button id="restartBtn" type="button">RESTART</button>
     </header>
     <canvas id="gameCanvas" aria-label="Drone-Avoider Game Canvas"></canvas>
-    <div id="gameOverlay" class="overlay hidden" role="dialog" aria-live="polite">
-      <div class="overlay-card">
-        <h2 id="overlayTitle">MISSION COMPLETE</h2>
-        <p id="overlayMessage">Extracted undetected through the stealth zone.</p>
-        <div id="overlayStats" class="overlay-stats">
-          <div><span class="stat-label">FINAL SCORE</span><span id="finalScore" class="stat-value">1000</span></div>
+    <div id="gameOverlay" class="overlay" role="dialog" aria-live="polite">
+      <div id="overlayCard" class="overlay-card">
+        <h2 id="overlayTitle">DRONE-AVOIDER</h2>
+        <p id="overlayMessage">Infiltrate the stealth zone. Avoid aerial cameras and reach EXTRACT.</p>
+        <div id="overlayStats" class="overlay-stats" style="display: none;">
+          <div><span class="stat-label">FINAL SCORE</span><span id="finalScore" class="stat-value">0</span></div>
           <div><span class="stat-label">TIME</span><span id="finalTime" class="stat-value">00:00</span></div>
         </div>
-        <div class="overlay-actions">
-          <button id="nextLevelBtn" type="button" class="btn-primary">Continue to Level 2</button>
-          <button id="retryBtn" type="button" class="btn-secondary">Play Again</button>
+        <div id="overlayActions" class="overlay-actions">
+          <button id="playBtn" type="button" class="btn-primary">Play</button>
+          <button id="levelSelectBtn" type="button" class="btn-secondary">Select Level</button>
+          <button id="level1Btn" type="button" class="btn-primary" style="display: none;">Level 1: Training</button>
+          <button id="level2Btn" type="button" class="btn-primary" style="display: none;">Level 2: Stealth Ops</button>
+          <button id="resumeBtn" type="button" class="btn-primary" style="display: none;">Resume</button>
+          <button id="nextLevelBtn" type="button" class="btn-primary" style="display: none;">Continue to Level 2</button>
+          <button id="retryBtn" type="button" class="btn-secondary" style="display: none;">Retry Level</button>
+          <button id="menuBtn" type="button" class="btn-secondary" style="display: none;">Main Menu</button>
         </div>
       </div>
     </div>
