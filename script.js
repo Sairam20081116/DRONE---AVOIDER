@@ -117,9 +117,40 @@
     }
   ];
 
+  let gameState = "playing"; // "playing" | "won" | "lost"
   let isDetected = false;
   let inSafeZone = false;
   let alertAnimTime = 0;
+
+  function resetGame() {
+    player.x = startZone.x + startZone.w / 2;
+    player.y = startZone.y + startZone.h / 2;
+    player.vx = 0;
+    player.vy = 0;
+    player.angle = 0;
+    player.isMoving = false;
+    player.animTime = 0;
+
+    isDetected = false;
+    inSafeZone = false;
+    alertAnimTime = 0;
+    gameState = "playing";
+
+    for (const cam of aerialCameras) {
+      cam.alertActive = false;
+    }
+  }
+
+  function checkWinCondition() {
+    if (
+      player.x >= finishZone.x &&
+      player.x <= finishZone.x + finishZone.w &&
+      player.y >= finishZone.y &&
+      player.y <= finishZone.y + finishZone.h
+    ) {
+      gameState = "won";
+    }
+  }
 
   function isPlayerInSafeZone() {
     for (const sz of safeZones) {
@@ -151,6 +182,7 @@
 
     if (isDetected) {
       alertAnimTime += dt * 8;
+      gameState = "lost";
     } else {
       alertAnimTime = 0;
     }
@@ -291,6 +323,10 @@
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)) {
       e.preventDefault();
       keys.add(key);
+    }
+    if ((key === "r" || key === " ") && gameState !== "playing") {
+      e.preventDefault();
+      resetGame();
     }
   });
 
@@ -733,15 +769,65 @@
     ctx.restore();
   }
 
+  function drawGameOverlay() {
+    if (gameState === "playing") return;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(3, 7, 14, 0.72)";
+    ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+    const isWin = gameState === "won";
+    ctx.strokeStyle = isWin ? "#4ade80" : "#ef4444";
+    ctx.lineWidth = 2;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+    ctx.fillRect(WORLD_WIDTH / 2 - 210, WORLD_HEIGHT / 2 - 65, 420, 130);
+    ctx.strokeRect(WORLD_WIDTH / 2 - 210, WORLD_HEIGHT / 2 - 65, 420, 130);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.fillStyle = isWin ? "#4ade80" : "#f87171";
+    ctx.font = "700 22px 'Segoe UI', Roboto, sans-serif";
+    ctx.fillText(
+      isWin ? "MISSION COMPLETE" : "MISSION FAILED",
+      WORLD_WIDTH / 2,
+      WORLD_HEIGHT / 2 - 24
+    );
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "500 13px 'Segoe UI', Roboto, sans-serif";
+    ctx.fillText(
+      isWin
+        ? "Extracted undetected through the stealth zone."
+        : "You were spotted by the aerial camera.",
+      WORLD_WIDTH / 2,
+      WORLD_HEIGHT / 2 + 6
+    );
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "600 12px 'Segoe UI', Roboto, sans-serif";
+    ctx.fillText(
+      "Press R or Space to Play Again",
+      WORLD_WIDTH / 2,
+      WORLD_HEIGHT / 2 + 36
+    );
+    ctx.restore();
+  }
+
   let lastTime = performance.now();
 
   function render(now) {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
 
-    updatePlayer(dt);
-    updateAerialCameras(dt);
-    checkCameraDetection(dt);
+    if (gameState === "playing") {
+      updatePlayer(dt);
+      updateAerialCameras(dt);
+      checkCameraDetection(dt);
+      checkWinCondition();
+    } else if (gameState === "lost") {
+      alertAnimTime += dt * 8;
+    }
 
     drawGrassyGround();
     drawConcretePathways();
@@ -764,6 +850,7 @@
     drawBoundaryWalls();
     drawStealthVignette();
     drawDetectionHUD();
+    drawGameOverlay();
 
     requestAnimationFrame(render);
   }
