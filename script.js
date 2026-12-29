@@ -1076,7 +1076,7 @@
         ctx.moveTo(obs.x + obs.w - 4, obs.y + 4);
         ctx.lineTo(obs.x + 4, obs.y + obs.h - 4);
         ctx.stroke();
-      } else {
+      } else if (obs.type === "barrier") {
         // Concrete tactical barrier
         ctx.fillStyle = "#334155";
         ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
