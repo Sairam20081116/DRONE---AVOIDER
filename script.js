@@ -80,6 +80,136 @@
     }
   }
 
+  // Aerial camera (patrolling drone)
+  const aerialCameras = [
+    {
+      x: 340,
+      y: 140,
+      radius: 15,
+      detectionRadius: 95,
+      speed: 95,
+      rotorAngle: 0,
+      scanAngle: 0,
+      waypoints: [
+        { x: 340, y: 140 },
+        { x: 620, y: 140 },
+        { x: 620, y: 400 },
+        { x: 340, y: 400 }
+      ],
+      currentWaypoint: 1
+    }
+  ];
+
+  function updateAerialCameras(dt) {
+    for (const cam of aerialCameras) {
+      const target = cam.waypoints[cam.currentWaypoint];
+      const dx = target.x - cam.x;
+      const dy = target.y - cam.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < 4) {
+        cam.currentWaypoint = (cam.currentWaypoint + 1) % cam.waypoints.length;
+      } else {
+        cam.x += (dx / dist) * cam.speed * dt;
+        cam.y += (dy / dist) * cam.speed * dt;
+      }
+
+      cam.rotorAngle += dt * 18;
+      cam.scanAngle += dt * 2.2;
+    }
+  }
+
+  function drawAerialCameras() {
+    for (const cam of aerialCameras) {
+      // Visible fictional detection radius
+      ctx.save();
+      ctx.translate(cam.x, cam.y);
+
+      const scanGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, cam.detectionRadius);
+      scanGrad.addColorStop(0, "rgba(239, 68, 68, 0.22)");
+      scanGrad.addColorStop(0.75, "rgba(239, 68, 68, 0.09)");
+      scanGrad.addColorStop(1, "rgba(239, 68, 68, 0.02)");
+
+      ctx.fillStyle = scanGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, cam.detectionRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, cam.detectionRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Rotating radar sweep indicator
+      ctx.save();
+      ctx.rotate(cam.scanAngle);
+      ctx.fillStyle = "rgba(239, 68, 68, 0.16)";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, cam.detectionRadius, -0.35, 0.35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Drone drop shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+      ctx.beginPath();
+      ctx.ellipse(5, 8, cam.radius, cam.radius * 0.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Quad-rotor arms
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 3;
+      const armOffset = 12;
+      ctx.beginPath();
+      ctx.moveTo(-armOffset, -armOffset);
+      ctx.lineTo(armOffset, armOffset);
+      ctx.moveTo(armOffset, -armOffset);
+      ctx.lineTo(-armOffset, armOffset);
+      ctx.stroke();
+
+      // Spinning rotors at each arm tip
+      const rotorPositions = [
+        [-armOffset, -armOffset],
+        [armOffset, -armOffset],
+        [armOffset, armOffset],
+        [-armOffset, armOffset]
+      ];
+      for (const [rx, ry] of rotorPositions) {
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.rotate(cam.rotorAngle);
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.7)";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-6, 0);
+        ctx.lineTo(6, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Central camera body
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Camera lens + rotating status indicator
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
   // Keyboard input state (Arrow keys + WASD)
   const keys = new Set();
 
@@ -404,6 +534,7 @@
     lastTime = now;
 
     updatePlayer(dt);
+    updateAerialCameras(dt);
 
     drawGrassyGround();
     drawConcretePathways();
@@ -421,6 +552,7 @@
     );
     drawObstacles();
     drawPlayer();
+    drawAerialCameras();
     drawBoundaryWalls();
     drawStealthVignette();
 
