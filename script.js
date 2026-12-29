@@ -100,6 +100,21 @@
     }
   ];
 
+  let isDetected = false;
+
+  function checkCameraDetection() {
+    isDetected = false;
+    for (const cam of aerialCameras) {
+      const dist = Math.hypot(player.x - cam.x, player.y - cam.y);
+      if (dist <= cam.detectionRadius + player.radius * 0.6) {
+        isDetected = true;
+        cam.alertActive = true;
+      } else {
+        cam.alertActive = false;
+      }
+    }
+  }
+
   function updateAerialCameras(dt) {
     for (const cam of aerialCameras) {
       cam.x += cam.vx * dt;
@@ -135,17 +150,25 @@
       ctx.translate(cam.x, cam.y);
 
       const scanGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, cam.detectionRadius);
-      scanGrad.addColorStop(0, "rgba(239, 68, 68, 0.22)");
-      scanGrad.addColorStop(0.75, "rgba(239, 68, 68, 0.09)");
-      scanGrad.addColorStop(1, "rgba(239, 68, 68, 0.02)");
+      if (cam.alertActive) {
+        scanGrad.addColorStop(0, "rgba(239, 68, 68, 0.42)");
+        scanGrad.addColorStop(0.75, "rgba(239, 68, 68, 0.22)");
+        scanGrad.addColorStop(1, "rgba(239, 68, 68, 0.06)");
+      } else {
+        scanGrad.addColorStop(0, "rgba(239, 68, 68, 0.22)");
+        scanGrad.addColorStop(0.75, "rgba(239, 68, 68, 0.09)");
+        scanGrad.addColorStop(1, "rgba(239, 68, 68, 0.02)");
+      }
 
       ctx.fillStyle = scanGrad;
       ctx.beginPath();
       ctx.arc(0, 0, cam.detectionRadius, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = "rgba(239, 68, 68, 0.45)";
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = cam.alertActive
+        ? "rgba(248, 113, 113, 0.9)"
+        : "rgba(239, 68, 68, 0.45)";
+      ctx.lineWidth = cam.alertActive ? 2.2 : 1.5;
       ctx.setLineDash([6, 6]);
       ctx.beginPath();
       ctx.arc(0, 0, cam.detectionRadius, 0, Math.PI * 2);
@@ -536,6 +559,26 @@
     ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
   }
 
+  function drawDetectionHUD() {
+    ctx.save();
+    ctx.fillStyle = isDetected ? "rgba(127, 29, 29, 0.85)" : "rgba(15, 23, 42, 0.78)";
+    ctx.strokeStyle = isDetected ? "#ef4444" : "#334155";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(WORLD_WIDTH / 2 - 95, 26, 190, 28);
+    ctx.strokeRect(WORLD_WIDTH / 2 - 95, 26, 190, 28);
+
+    ctx.fillStyle = isDetected ? "#fca5a5" : "#38bdf8";
+    ctx.font = "700 12px 'Segoe UI', Roboto, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(
+      isDetected ? "ALERT // PLAYER DETECTED" : "STATUS // STEALTH",
+      WORLD_WIDTH / 2,
+      40
+    );
+    ctx.restore();
+  }
+
   let lastTime = performance.now();
 
   function render(now) {
@@ -544,6 +587,7 @@
 
     updatePlayer(dt);
     updateAerialCameras(dt);
+    checkCameraDetection();
 
     drawGrassyGround();
     drawConcretePathways();
@@ -564,6 +608,7 @@
     drawAerialCameras();
     drawBoundaryWalls();
     drawStealthVignette();
+    drawDetectionHUD();
 
     requestAnimationFrame(render);
   }
