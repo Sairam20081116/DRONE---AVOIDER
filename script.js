@@ -400,11 +400,13 @@
   });
 
   level1Btn.addEventListener("click", () => {
+    initAudio();
     currentLevel = 1;
     resetGame();
   });
 
   level2Btn.addEventListener("click", () => {
+    initAudio();
     currentLevel = 2;
     resetGame();
   });
@@ -496,6 +498,7 @@
     isDetected = false;
     inSafeZone = false;
     alertAnimTime = 0;
+    particles.length = 0;
     gameState = "playing";
 
     for (const cam of aerialCameras) {
