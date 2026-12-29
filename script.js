@@ -10,6 +10,7 @@
   const hudStatusEl = document.getElementById("hud-status");
   const hudProgressTextEl = document.getElementById("hud-progress-text");
   const hudProgressBarEl = document.getElementById("hud-progress-bar");
+  const muteBtn = document.getElementById("muteBtn");
   const restartBtn = document.getElementById("restartBtn");
 
   // End-state & menu overlay DOM elements
@@ -293,12 +294,103 @@
     }
   }
 
+  // Web Audio API synthesizer for stealth BGM & SFX (no external assets required)
+  let audioCtx = null;
+  let isMuted = false;
+  let bgmInterval = null;
+  let stepSoundCooldown = 0;
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        audioCtx = new AudioContextClass();
+      }
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    if (audioCtx && !bgmInterval) {
+      let beat = 0;
+      const bassNotes = [55, 55, 65.41, 61.74]; // A1, A1, C2, B1 stealth pulse
+      bgmInterval = setInterval(() => {
+        if (isMuted || gameState !== "playing" || !audioCtx) return;
+        playTone(bassNotes[beat % bassNotes.length], 0.35, "triangle", 0.04);
+        beat++;
+      }, 600);
+    }
+  }
+
+  function playTone(freq, duration, type = "sine", volume = 0.08) {
+    if (isMuted || !audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function playAlertSound() {
+    playTone(680, 0.14, "sawtooth", 0.1);
+    setTimeout(() => playTone(520, 0.18, "sawtooth", 0.1), 120);
+  }
+
+  function playWinSound() {
+    playTone(523.25, 0.14, "sine", 0.1);
+    setTimeout(() => playTone(659.25, 0.14, "sine", 0.1), 110);
+    setTimeout(() => playTone(783.99, 0.25, "sine", 0.12), 220);
+  }
+
+  muteBtn.addEventListener("click", () => {
+    isMuted = !isMuted;
+    muteBtn.textContent = isMuted ? "SOUND: OFF" : "SOUND: ON";
+    muteBtn.classList.toggle("muted", isMuted);
+    muteBtn.blur();
+  });
+
+  // Subtle movement dust particles
+  const particles = [];
+
+  function spawnStepParticle(x, y) {
+    particles.push({
+      x: x + (Math.random() - 0.5) * 6,
+      y: y + (Math.random() - 0.5) * 6,
+      alpha: 0.45,
+      radius: 2 + Math.random() * 1.5
+    });
+  }
+
+  function updateParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      particles[i].alpha -= dt * 1.4;
+      if (particles[i].alpha <= 0) {
+        particles.splice(i, 1);
+      }
+    }
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      ctx.fillStyle = `rgba(148, 163, 184, ${p.alpha})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   restartBtn.addEventListener("click", () => {
+    initAudio();
     resetGame();
     restartBtn.blur();
   });
 
   playBtn.addEventListener("click", () => {
+    initAudio();
     currentLevel = 1;
     resetGame();
   });
@@ -468,6 +560,7 @@
       player.y >= finishZone.y &&
       player.y <= finishZone.y + finishZone.h
     ) {
+      playWinSound();
       setGameState("won");
     }
   }
@@ -502,6 +595,7 @@
 
     if (isDetected) {
       alertAnimTime += dt * 8;
+      playAlertSound();
       setGameState("lost");
       updateHUD();
     } else {
@@ -736,8 +830,15 @@
     if (player.isMoving) {
       player.angle = Math.atan2(player.vy, player.vx);
       player.animTime += dt * (currentSpeed / 18);
+      stepSoundCooldown -= dt;
+      if (stepSoundCooldown <= 0) {
+        playTone(130, 0.04, "sine", 0.025);
+        spawnStepParticle(player.x, player.y);
+        stepSoundCooldown = 0.24;
+      }
     } else {
       player.animTime = 0;
+      stepSoundCooldown = 0;
     }
 
     // Keep player within boundary walls
@@ -1136,6 +1237,7 @@
       elapsedTime += dt;
       updateMovingBlocks(dt);
       updatePlayer(dt);
+      updateParticles(dt);
       updateAerialCameras(dt);
       checkCameraDetection(dt);
       checkWinCondition();
@@ -1161,6 +1263,7 @@
     drawSafeZones(now);
     drawObstacles();
     drawMovingBlocks();
+    drawParticles();
     drawPlayer();
     drawAerialCameras();
     drawBoundaryWalls();

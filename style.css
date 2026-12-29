@@ -122,6 +122,7 @@ body {
   transition: width 0.08s linear;
 }
 
+#muteBtn,
 #restartBtn {
   background: #162032;
   color: #38bdf8;
@@ -135,9 +136,15 @@ body {
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
+#muteBtn:hover,
 #restartBtn:hover {
   background: #1e2e46;
   border-color: #38bdf8;
+}
+
+#muteBtn.muted {
+  color: #94a3b8;
+  border-color: #334155;
 }
 
 #gameCanvas {
