@@ -101,8 +101,9 @@
   ];
 
   let isDetected = false;
+  let alertAnimTime = 0;
 
-  function checkCameraDetection() {
+  function checkCameraDetection(dt) {
     isDetected = false;
     for (const cam of aerialCameras) {
       const dist = Math.hypot(player.x - cam.x, player.y - cam.y);
@@ -112,6 +113,12 @@
       } else {
         cam.alertActive = false;
       }
+    }
+
+    if (isDetected) {
+      alertAnimTime += dt * 8;
+    } else {
+      alertAnimTime = 0;
     }
   }
 
@@ -350,6 +357,16 @@
     ctx.ellipse(2, 3, player.radius, player.radius * 0.85, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // Pulsing alert indicator around player when detected
+    if (isDetected) {
+      const pulse = 0.5 + 0.5 * Math.sin(alertAnimTime);
+      ctx.strokeStyle = `rgba(239, 68, 68, ${0.45 + pulse * 0.5})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, player.radius + 6 + pulse * 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     // Animated feet/legs
     ctx.fillStyle = "#1e293b";
     ctx.beginPath();
@@ -561,11 +578,25 @@
 
   function drawDetectionHUD() {
     ctx.save();
-    ctx.fillStyle = isDetected ? "rgba(127, 29, 29, 0.85)" : "rgba(15, 23, 42, 0.78)";
+
+    // Temporary pulsing alert border around the playable area
+    if (isDetected) {
+      const pulse = 0.5 + 0.5 * Math.sin(alertAnimTime);
+      ctx.strokeStyle = `rgba(239, 68, 68, ${0.25 + pulse * 0.45})`;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(
+        WALL_THICKNESS + 3,
+        WALL_THICKNESS + 3,
+        WORLD_WIDTH - (WALL_THICKNESS + 3) * 2,
+        WORLD_HEIGHT - (WALL_THICKNESS + 3) * 2
+      );
+    }
+
+    ctx.fillStyle = isDetected ? "rgba(127, 29, 29, 0.88)" : "rgba(15, 23, 42, 0.78)";
     ctx.strokeStyle = isDetected ? "#ef4444" : "#334155";
     ctx.lineWidth = 1.5;
-    ctx.fillRect(WORLD_WIDTH / 2 - 95, 26, 190, 28);
-    ctx.strokeRect(WORLD_WIDTH / 2 - 95, 26, 190, 28);
+    ctx.fillRect(WORLD_WIDTH / 2 - 110, 26, 220, 28);
+    ctx.strokeRect(WORLD_WIDTH / 2 - 110, 26, 220, 28);
 
     ctx.fillStyle = isDetected ? "#fca5a5" : "#38bdf8";
     ctx.font = "700 12px 'Segoe UI', Roboto, sans-serif";
@@ -576,6 +607,17 @@
       WORLD_WIDTH / 2,
       40
     );
+
+    if (isDetected) {
+      ctx.fillStyle = "#fecaca";
+      ctx.font = "600 12px 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText(
+        "WARNING: AERIAL CAMERA DETECTED YOU — EVADE!",
+        WORLD_WIDTH / 2,
+        68
+      );
+    }
+
     ctx.restore();
   }
 
@@ -587,7 +629,7 @@
 
     updatePlayer(dt);
     updateAerialCameras(dt);
-    checkCameraDetection();
+    checkCameraDetection(dt);
 
     drawGrassyGround();
     drawConcretePathways();
